@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>คำนวณความคุ้มค่าประกัน</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">IRR</div>
+          <div>
+            <h1>คำนวณความคุ้มค่า</h1>
+            <p>สำหรับตัวแทนขายประกัน</p>
+          </div>
+        </div>
+
+        <section class="panel upload-panel">
+          <div class="section-title">อ่านค่าจาก PDF</div>
+          <label class="file-drop">
+            <input id="pdfUpload" type="file" accept="application/pdf" />
+            <span>เลือกไฟล์ PDF จากระบบบริษัท</span>
+            <small>ระบบจะอ่านตัวเลขแล้วเติมฟอร์มให้ตรวจแก้</small>
+          </label>
+          <div id="pdfStatus" class="pdf-status">ยังไม่ได้เลือกไฟล์</div>
+        </section>
+
+        <section class="panel input-panel">
+          <div class="section-title">
+            <span>ข้อมูลแบบประกัน</span>
+            <button id="resetBtn" class="ghost-button" type="button">รีเซ็ต</button>
+          </div>
+
+          <label>
+            ชื่อแบบประกัน
+            <input id="planName" type="text" value="ทีแอลแผน 20/15" />
+          </label>
+
+          <div class="grid-2">
+            <label>
+              เบี้ยตามงวด
+              <input id="annualPremium" type="number" min="0" value="24240" />
+            </label>
+            <label>
+              ความถี่การชำระเบี้ย
+              <select id="premiumFrequency">
+                <option value="12">ต่อเดือน</option>
+                <option value="4">ต่อ 3 เดือน</option>
+                <option value="2">ต่อ 6 เดือน</option>
+                <option value="1" selected>ต่อ 1 ปี</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="grid-2">
+            <label>
+              ทุนชีวิต
+              <input id="coverage" type="number" min="0" value="300000" />
+            </label>
+          </div>
+
+          <div class="grid-2">
+            <label>
+              จ่ายเบี้ย (ปี)
+              <input id="payYears" type="number" min="1" value="15" />
+            </label>
+            <label>
+              คุ้มครอง (ปี)
+              <input id="termYears" type="number" min="1" value="20" />
+            </label>
+          </div>
+
+          <label>
+            เงินครบสัญญา
+            <input id="maturity" type="number" min="0" value="450000" />
+          </label>
+
+          <div class="grid-2">
+            <label>
+              อัตราภาษีลูกค้า (%)
+              <input id="taxRate" type="number" min="0" max="35" value="0" />
+            </label>
+            <label>
+              วงเงินลดหย่อน/ปี
+              <input id="taxCap" type="number" min="0" value="100000" />
+            </label>
+          </div>
+
+          <label>
+            สมมติฐานการจ่ายเบี้ยสำหรับ IRR
+            <select id="paymentTiming">
+              <option value="beginning" selected>จ่ายต้นปี</option>
+              <option value="end">จ่ายปลายปี</option>
+            </select>
+          </label>
+        </section>
+
+        <section class="panel">
+          <div class="section-title">มูลค่าเวนคืน</div>
+          <p class="helper-text">ใส่ค่าจากตารางบริษัท ปี 1, 5 และละเอียดตั้งแต่ปีที่ 10 เป็นต้นไป</p>
+          <div id="surrenderInputs" class="surrender-inputs"></div>
+        </section>
+      </aside>
+
+      <section class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="page-label">สรุปให้ลูกค้า</p>
+            <h2 id="summaryTitle">ทีแอลแผน 20/15</h2>
+          </div>
+          <div class="actions">
+            <button id="printBtn" class="secondary-button" type="button">พิมพ์ / บันทึก PDF</button>
+            <button id="copyBtn" class="primary-button" type="button">คัดลอกสคริปต์ขาย</button>
+          </div>
+        </header>
+
+        <section class="metrics">
+          <article class="metric">
+            <span>เบี้ยที่เลือก</span>
+            <strong id="monthlyPremium">-</strong>
+            <small id="premiumModeText">ตามความถี่ชำระเบี้ย</small>
+          </article>
+          <article class="metric">
+            <span>เบี้ยรวม</span>
+            <strong id="totalPaid">-</strong>
+            <small>จ่ายครบตามสัญญา</small>
+          </article>
+          <article class="metric highlight">
+            <span>เงินครบสัญญา</span>
+            <strong id="maturityValue">-</strong>
+            <small id="gainText">ส่วนต่าง -</small>
+          </article>
+          <article class="metric irr">
+            <span>IRR ถือครบ</span>
+            <strong id="irrValue">-</strong>
+            <small id="taxIrrValue">หลังภาษี -</small>
+          </article>
+        </section>
+
+        <section class="content-grid">
+          <article class="panel chart-panel">
+            <div class="section-title">
+              <span>กราฟเงินสะสม</span>
+              <div class="legend">
+                <span><i class="premium-dot"></i>เบี้ยสะสม</span>
+                <span><i class="surrender-dot"></i>เวนคืน</span>
+                <span><i class="maturity-dot"></i>ครบสัญญา</span>
+              </div>
+            </div>
+            <canvas id="valueChart" width="900" height="380" aria-label="กราฟเงินสะสม"></canvas>
+          </article>
+
+          <article class="panel timeline-panel">
+            <div class="section-title">Timeline</div>
+            <div class="timeline">
+              <div class="timeline-row active">
+                <span>วันนี้</span>
+                <strong>เริ่มแผน</strong>
+                <p>เริ่มคุ้มครองทันทีตามเงื่อนไขกรมธรรม์</p>
+              </div>
+              <div class="timeline-row active">
+                <span id="payRange">ปี 1-15</span>
+                <strong>จ่ายเบี้ย</strong>
+                <p id="payDescription">จ่ายปีละ 24,240 บาท</p>
+              </div>
+              <div class="timeline-row">
+                <span id="freeRange">ปี 16-20</span>
+                <strong>ไม่ต้องจ่ายต่อ</strong>
+                <p>ยังมีความคุ้มครองชีวิตต่อเนื่อง</p>
+              </div>
+              <div class="timeline-row final">
+                <span id="finalYear">ปี 20</span>
+                <strong>รับเงินครบสัญญา</strong>
+                <p id="finalDescription">รับ 450,000 บาท</p>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="print-summary-footer" aria-hidden="true">
+          <div id="printSalesScript" class="print-sales-script"></div>
+          <p class="print-disclaimer">เอกสารนี้เพื่ออธิบายให้เข้าใจเท่านั้น โปรดดูควบคู่ไปกับเอกสารขาย</p>
+        </section>
+
+        <section class="content-grid lower">
+          <article class="panel table-panel">
+            <div class="section-title">ตารางมูลค่าเวนคืน</div>
+            <table>
+              <thead>
+                <tr>
+                  <th>ปี</th>
+                  <th>เบี้ยสะสม</th>
+                  <th>เวนคืน</th>
+                  <th class="irr-column">IRR ถ้ายกเลิก</th>
+                  <th class="status-column">สถานะ</th>
+                </tr>
+              </thead>
+              <tbody id="yearRows"></tbody>
+            </table>
+          </article>
+
+          <article class="panel script-panel">
+            <div class="section-title">สคริปต์อธิบาย 3 นาที</div>
+            <textarea id="salesScript" readonly></textarea>
+            <div class="note-box">
+              <strong>ข้อความกำกับ IRR</strong>
+              <p>IRR เป็นการคำนวณจากกระแสเงินสดตามตารางผลประโยชน์ ไม่รวมมูลค่าความคุ้มครองชีวิต และควรพิจารณาคู่กับความสามารถในการถือจนครบสัญญา</p>
+            </div>
+          </article>
+        </section>
+      </section>
+    </main>
+
+    <div id="toast" class="toast">คัดลอกแล้ว</div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
